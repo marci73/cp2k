@@ -1,0 +1,112 @@
+! Ehrenfest dynamics with ADMM and GAPW, starting from a perturbed wavefunction:
+! a delta kick makes the initial density matrix complex, so the imaginary parts of
+! the density matrix and of the auxiliary KS matrix enter the ADMM projection force.
+! PBE0 with the PBEX exchange correction includes the GAPW one-centre terms of the
+! auxiliary density. The geometry is displaced from equilibrium.
+! Checked with energy conservation: after the kick the drift of the conserved quantity
+! decreases as dt^2 (ETRS), and at t=0 without kick the forces agree with ENERGY_FORCE.
+&GLOBAL
+  PRINT_LEVEL LOW
+  PROJECT H2O-admm-emd-kick
+  RUN_TYPE EHRENFEST_DYN
+&END GLOBAL
+
+&MOTION
+  &MD
+    ENSEMBLE NVE
+    STEPS 4
+    TEMPERATURE 0.0
+    TIMESTEP [au_t] 0.25
+  &END MD
+&END MOTION
+
+&FORCE_EVAL
+  METHOD QUICKSTEP
+  &DFT
+    BASIS_SET_FILE_NAME BASIS_MOLOPT
+    BASIS_SET_FILE_NAME BASIS_ADMM
+    POTENTIAL_FILE_NAME POTENTIAL
+    &AUXILIARY_DENSITY_MATRIX_METHOD
+      ADMM_PURIFICATION_METHOD NONE
+      EXCH_CORRECTION_FUNC PBEX
+      METHOD BASIS_PROJECTION
+    &END AUXILIARY_DENSITY_MATRIX_METHOD
+    &MGRID
+      CUTOFF 200
+    &END MGRID
+    &POISSON
+      PERIODIC NONE
+      PSOLVER MT
+    &END POISSON
+    &QS
+      EPS_DEFAULT 1.0E-12
+      METHOD GAPW
+    &END QS
+    &REAL_TIME_PROPAGATION
+      APPLY_DELTA_PULSE
+      DELTA_PULSE_DIRECTION 0 1 1
+      DELTA_PULSE_SCALE 0.1
+      EPS_ITER 1.0E-9
+      EXP_ACCURACY 1.0E-11
+      INITIAL_WFN SCF_WFN
+      MAT_EXP ARNOLDI
+      MAX_ITER 50
+      PERIODIC .FALSE.
+      PROPAGATOR ETRS
+    &END REAL_TIME_PROPAGATION
+    &SCF
+      EPS_SCF 1.0E-8
+      MAX_SCF 50
+      SCF_GUESS ATOMIC
+      &OT ON
+        MINIMIZER DIIS
+      &END OT
+    &END SCF
+    &XC
+      &HF
+        FRACTION 0.25
+        &INTERACTION_POTENTIAL
+          POTENTIAL_TYPE COULOMB
+        &END INTERACTION_POTENTIAL
+        &MEMORY
+          MAX_MEMORY 50
+        &END MEMORY
+        &SCREENING
+          EPS_SCHWARZ 1.0E-10
+          EPS_SCHWARZ_FORCES 1.0E-10
+          SCREEN_ON_INITIAL_P FALSE
+        &END SCREENING
+      &END HF
+      &XC_FUNCTIONAL
+        &PBE
+          SCALE_X 0.75
+        &END PBE
+      &END XC_FUNCTIONAL
+    &END XC
+  &END DFT
+  &PRINT
+    &FORCES ON
+    &END FORCES
+  &END PRINT
+  &SUBSYS
+    &CELL
+      ABC 7.0 7.0 7.0
+      PERIODIC NONE
+    &END CELL
+    &COORD
+      O   0.000000    0.000000   -0.065587
+      H   0.000000   -0.807136    0.580545
+      H   0.000000    0.717136    0.500545
+    &END COORD
+    &KIND H
+      BASIS_SET ORB DZVP-MOLOPT-GTH
+      BASIS_SET AUX_FIT cFIT3
+      POTENTIAL GTH-PBE-q1
+    &END KIND
+    &KIND O
+      BASIS_SET ORB DZVP-MOLOPT-GTH
+      BASIS_SET AUX_FIT cFIT3
+      POTENTIAL GTH-PBE-q6
+    &END KIND
+  &END SUBSYS
+&END FORCE_EVAL

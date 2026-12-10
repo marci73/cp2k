@@ -19,4 +19,9 @@
 "H2O-ADMMP-XC.inp"            = [{matcher = "E_total", tol = 1e-12, ref = -16.85600729246631}]
 # GAPW ADMM with RTP
 "H2O-admm-emd.inp"            = [{matcher = "M002", tol = 1e-10, ref = -16.8535072596}]
+# EMD + ADMM + GAPW from a kicked (complex) wavefunction: ADMM projection force with Im(P)
+"H2O-admm-emd-kick.inp"       = [
+  {matcher = "M002", tol = 1e-10, ref = -17.1841038452},
+  {matcher = "QS_atom_2_force_y", tol = 1e-6, ref = 5.12733733E-02}
+]
 #EOF
